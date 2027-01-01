@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Plotter</title>
+<style>
+  /* ---- tokens: Paleta.svetla / Paleta.temna of the Cenovka glass system ---- */
+  :root{
+    --ink:#25201e;--muted:#423731;--line:rgb(74 49 33/.15);--rim:rgb(255 253 246/.51);--edge:rgb(255 254 247/.84);--shade:rgb(57 40 28/.19);
+    --gloss:rgb(255 251 242/.45);--gloss2:rgb(255 251 242/.225);
+    --frame:rgb(247 234 219/.23);--rail:rgb(241 222 206/.48);--card:rgb(250 242 232/.46);--raised:rgb(255 249 243/.81);--inner:rgb(255 250 245/.37);--surface:#f6ece2;
+    --primary:#261e1b;--primary-ink:#fffaf5;--primary-hover:#403530;--pick:#fff9f3;--pick-ink:#241b17;
+    --coral:#a43c27;--teal:#09644f;--ochre:#996300;--teal13:rgb(9 100 79/.13);
+    --stin:35 21 14;--pozadi:#ab8e76;--thumb:rgb(74 49 33/.38);--track:rgb(74 49 33/.26);
+    --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2325201e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3l2.4 2.4 4.8-5.2' fill='none' stroke='%23fffaf5' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --msg-err-bg:rgb(255 241 236/.92);--msg-done-bg:rgb(233 249 243/.92);
+    --mute:var(--muted);--accent:var(--teal);
+    color-scheme:light;
+  }
+  html[data-skin=dark]{
+    --ink:#fff6e9;--muted:#e5d5c7;--line:rgb(243 221 198/.19);--rim:rgb(255 236 212/.31);--edge:rgb(255 242 225/.49);--shade:rgb(11 6 5/.30);
+    --gloss:rgb(255 237 213/.13);--gloss2:rgb(255 237 213/.065);
+    --frame:rgb(42 31 29/.52);--rail:rgb(45 32 30/.59);--card:rgb(47 36 34/.53);--raised:rgb(80 67 61/.82);--inner:rgb(78 61 56/.49);--surface:#3b302c;
+    --primary:#f3ddca;--primary-ink:#231a16;--primary-hover:#fff0e0;--pick:#f9eee0;--pick-ink:#241b17;
+    --coral:#ff9177;--teal:#75dac0;--ochre:#f1be58;--teal13:rgb(117 218 192/.13);
+    --stin:10 4 3;--pozadi:#40322b;--thumb:rgb(243 221 198/.34);--track:rgb(243 221 198/.30);
+    --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff6e9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3l2.4 2.4 4.8-5.2' fill='none' stroke='%23231a16' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --msg-err-bg:rgb(70 33 27/.88);--msg-done-bg:rgb(24 62 52/.88);
+    color-scheme:dark;
+  }
+  @media (prefers-reduced-transparency:reduce){
+    :root,html[data-skin=dark]{--frame:var(--surface);--rail:var(--surface);--card:var(--surface);--gloss:transparent;--gloss2:transparent;--raised:var(--surface);--msg-err-bg:var(--surface);--msg-done-bg:var(--surface)}
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,html body{margin:0;height:100%;overflow:hidden;background:var(--pozadi);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  html body{background:transparent}
+  /* Pozadi: one static fixed layer (base colour, 3 radial gradients, 1 linear, dark overlay) */
+  #bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      linear-gradient(to bottom right,rgb(73 48 37/.35) 0,transparent 43%,rgb(162 101 63/.24) 76%,transparent 100%),
+      radial-gradient(circle 460px at 70% 12%,rgb(255 236 210/.40),transparent),
+      radial-gradient(circle 640px at 85% 78%,rgb(150 85 50/.55),transparent),
+      radial-gradient(circle 620px at 18% 20%,rgb(255 214 170/.55),transparent),
+      var(--pozadi)}
+  html[data-skin=dark] #bgfx{background:
+      linear-gradient(rgb(0 0 0/.42),rgb(0 0 0/.42)),
+      linear-gradient(to bottom right,rgb(73 48 37/.35) 0,transparent 43%,rgb(162 101 63/.24) 76%,transparent 100%),
+      radial-gradient(circle 460px at 70% 12%,rgb(255 236 210/.40),transparent),
+      radial-gradient(circle 640px at 85% 78%,rgb(150 85 50/.55),transparent),
+      radial-gradient(circle 620px at 18% 20%,rgb(255 214 170/.55),transparent),
+      var(--pozadi)}
+  main{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;height:100vh;padding:14px}
+  /* glass = translucent fill + gloss gradient + 1px gradient edge (masked pseudo-element) */
+  .card,.rail,.frame{position:relative;background:linear-gradient(to bottom right,var(--gloss) 0,transparent 30%,transparent 75%,var(--gloss2) 100%),var(--fill)}
+  .card::before,.rail::before,.frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:linear-gradient(to bottom right,var(--edge),var(--rim),var(--shade));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude}
+  .card{--fill:var(--card);border-radius:20px;padding:16px 18px}
+  .rail{--fill:var(--rail);border-radius:22px;box-shadow:0 7px 10px rgb(var(--stin)/.17)}
+  .frame{--fill:var(--frame);border-radius:34px;box-shadow:0 22px 36px rgb(var(--stin)/.22)}
+  aside{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
+  .list{flex:1;min-height:0;overflow-x:hidden;overflow-y:scroll;margin-right:-10px;padding-right:4px;display:flex;flex-direction:column;gap:14px}
+  .list>section{flex:none}
+  html ::-webkit-scrollbar{width:6px;height:6px}
+  html ::-webkit-scrollbar-track{background:transparent}
+  html ::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:3px}
+  .save{padding:14px 18px;flex:none}
+  html h2{display:flex;align-items:center;gap:10px;margin:0 0 2px;font-size:14px;font-weight:700;letter-spacing:-.34px;color:var(--ink);line-height:26px}
+  .ic{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--teal13);color:var(--teal)}
+  .ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  label{display:block;font-size:11px;font-weight:500;line-height:1.3;color:var(--muted);margin:10px 0 4px}
+  html input[type=number],html input[type=text],html select,html textarea{display:block;width:100%;height:32px;font-family:inherit;font-size:13px;line-height:1.2;padding:0 10px;margin:0;border:1px solid var(--line);border-radius:10px;background-color:var(--inner);color:var(--ink);outline:0;appearance:none;-webkit-appearance:none}
+  html input[type=number],html input[type=text]{background-color:var(--raised)}
+  html textarea{height:auto;min-height:64px;padding:8px 10px;resize:vertical;line-height:1.4;background-color:var(--raised)}
+  html select{padding-right:28px;background-color:var(--raised);background-image:var(--chev);background-repeat:no-repeat;background-position:right 11px center;background-size:10px 6px;cursor:pointer;text-overflow:ellipsis}
+  html input[type=number]{-moz-appearance:textfield}
+  html input[type=number]::-webkit-inner-spin-button,html input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  html input:focus,html select:focus,html textarea:focus{border-color:var(--teal)}
+  html :focus-visible{outline:2px solid var(--teal)!important;outline-offset:2px}
+  html input[type=text]{font-variant-numeric:normal}
+  .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:end}
+  .check{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:13px;font-weight:400;margin:12px 0 0;cursor:pointer}
+  html input[type=checkbox]{flex:none;appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--raised) center/12px 12px no-repeat;cursor:pointer;display:grid}
+  html input[type=checkbox]:checked{background-color:var(--teal);background-image:var(--tick);border-color:var(--teal)}
+  .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px;margin:8px 0 0;border:1px solid var(--line);border-radius:999px;background:var(--inner)}
+  html .tabs button{height:28px;min-width:0;padding:0 2px;margin:0;font:inherit;font-size:12px;font-weight:500;letter-spacing:-.1px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;filter:none;white-space:nowrap;transition:transform .1s ease-out}
+  html .tabs button:hover{background:var(--line);filter:none}
+  html .tabs button[aria-selected=true]{background:var(--pick);color:var(--pick-ink);font-weight:700;box-shadow:0 0 0 1px var(--rim)}
+  html input[type=range]{display:block;width:100%;height:20px;margin:2px 0 0;padding:0;border:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}
+  html input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--track)}
+  html input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--teal);border:2px solid var(--pick);box-shadow:0 0 0 1px var(--line)}
+  html input[type=file]{display:block;width:100%;height:auto;padding:0;margin:0;border:0;background:transparent;font-size:12px;color:var(--muted);border-radius:0}
+  html input[type=file]::file-selector-button{height:30px;margin:0 10px 0 0;padding:0 14px;font:inherit;font-size:12px;font-weight:700;color:var(--ink);background:var(--raised);border:1px solid var(--rim);border-radius:999px;cursor:pointer}
+  html input[type=file]::file-selector-button:hover{background:var(--surface)}
+  html button{font:inherit;filter:none;margin:0;cursor:pointer;transition:transform .1s ease-out,background-color .1s ease-out}
+  html button:hover{filter:none}
+  html .primary,html .secondary{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;font-size:12px;font-weight:700;letter-spacing:.1px;border-radius:999px}
+  html .primary{display:flex;width:100%;border:1px solid var(--primary);background:var(--primary);color:var(--primary-ink)}
+  html .primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+  html .secondary{height:34px;border:1px solid var(--rim);background:var(--raised);color:var(--ink)}
+  html .secondary:hover:not(:disabled){background:var(--surface)}
+  html .primary:active:not(:disabled),html .secondary:active:not(:disabled){transform:scale(.97)}
+  html .primary:disabled{background:var(--inner);border-color:var(--line);color:var(--muted);opacity:1;cursor:not-allowed}
+  html .secondary:disabled{opacity:.7;cursor:not-allowed}
+  .hint{overflow-wrap:anywhere;font-size:11px;line-height:1.45;color:var(--muted);margin:8px 0 0}
+  html .toolsel.seg{display:grid;grid-auto-columns:1fr;margin-bottom:4px}
+  html .toolsel.seg button{height:32px}
+  .colrow{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:13px;color:var(--ink)}
+  .colrow span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .colrow input[type=color]{flex:none;width:34px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+  .colrow button{flex:none;min-width:34px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  details{margin-top:12px}
+  summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--muted)}
+  #head{display:block;width:100%;height:110px;margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--inner)}
+  #head text{font:11px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;fill:var(--ink)}
+  #head .m{fill:var(--muted)}
+  .save .hint{margin-top:8px;max-height:48px;overflow-y:auto}
+  .save .hint:empty{display:none}
+  .save #send{width:100%;margin-top:8px}
+  .save details{margin-top:8px}
+  .save #addr{margin-top:8px}
+  .stage{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
+  .stats{display:flex;align-items:center;gap:22px;flex:none;height:56px;padding:0 18px;color:var(--muted);font-size:11px;white-space:nowrap}
+  .stats span{font-size:11px;font-weight:500}
+  .stats b{font-size:18px;font-weight:800;letter-spacing:-.6px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stats select{width:auto;min-width:112px;height:30px;margin-left:auto;font-size:12px}
+  .scene{flex:1;min-height:0;display:flex;flex-direction:column}
+  .canvaswrap{position:relative;flex:1;min-height:0;padding:14px;overflow:hidden}
+  canvas#bed{position:absolute;display:block;background:transparent;cursor:grab}
+  canvas#bed.drag{cursor:grabbing}
+  .legend{flex:none;display:flex;gap:6px 20px;padding:0 24px 12px;font-size:11px;font-weight:500;color:var(--ink);flex-wrap:wrap;justify-content:center}
+  .legend>span{display:inline-flex;align-items:center;gap:7px}
+  .legend i{position:relative;flex:none;width:30px;height:16px;border-radius:5px;background:#fffaf4;box-shadow:inset 0 0 0 1px rgb(74 49 33/.22)}
+  .legend i::after{content:"";position:absolute;left:6px;right:6px;top:50%;margin-top:-1px;border-top:2px solid #25201e}
+  .legend i.trv::after{border-top:2px dashed #996300}
+  .legend i.pap::after{top:3px;bottom:3px;left:6px;right:6px;margin:0;border:1.5px solid #09644f;background:rgb(9 100 79/.07)}
+  .legend i.out::after{top:3px;bottom:3px;left:6px;right:6px;margin:0;border:1px solid #a43c27;background:rgb(164 60 39/.18)}
+  .msg{flex:none;min-height:38px;max-height:78px;overflow-y:auto;margin:0 14px 14px;padding:9px 16px;border-radius:20px;border:1px solid var(--line);background:var(--inner);color:var(--ink);overflow-wrap:anywhere;display:flex;align-items:center}
+  .msg:empty{visibility:hidden}
+  .msg.err{background:var(--msg-err-bg);border-color:var(--coral);color:var(--coral)}
+  .msg.done{background:var(--msg-done-bg);border-color:var(--teal);color:var(--teal)}
+  @media (prefers-reduced-motion:reduce){html button,html .tabs button{transition:none}html .primary:active:not(:disabled),html .secondary:active:not(:disabled){transform:none}}
+</style>
+<script>
+/* theme: Orca stamps data-orca-theme="dark|light" on <html> and swaps it live (WebViewHostDialog.cpp host_theme_apply_js);
+   fallbacks: luminance of --orca-bg, then prefers-color-scheme. Result goes to our own data-skin attribute. */
+(()=>{const R=document.documentElement; let cur='';
+const lum=v=>{ let m=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i), c;
+  if(m){ const s=m[1].length===3?m[1].replace(/./g,'$&$&'):m[1]; c=[0,2,4].map(i=>parseInt(s.substr(i,2),16)); }
+  else if((m=v.match(/^rgba?\(([^)]*)\)/i))) c=m[1].split(/[ ,\/]+/).slice(0,3).map(Number); else return null;
+  if(c.some(isNaN)) return null;
+  const f=x=>{ x/=255; return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4); }; return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]); };
+const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function set(){ const a=R.getAttribute('data-orca-theme'); let s;
+  if(a==='dark'||a==='light') s=a;
+  else { const l=lum(getComputedStyle(R).getPropertyValue('--orca-bg').trim()); s=l!==null?(l<.2?'dark':'light'):(mq&&mq.matches?'dark':'light'); }
+  if(s!==cur){ cur=s; R.setAttribute('data-skin',s); window.dispatchEvent(new Event('skinchange')); } }
+set(); new MutationObserver(set).observe(R,{attributes:true,attributeFilter:['data-orca-theme']});
+new MutationObserver(set).observe(document.head,{childList:true,subtree:true,characterData:true});
+if(mq&&mq.addEventListener) mq.addEventListener('change',set);
+})();
+</script>
+</head>
+<body>
+<div id="bgfx" aria-hidden="true"></div>
+<main>
+<aside>
+<div class="list">
+  <section class="card">
+    <h2><i class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5-8 8-3.2.7.7-3.2z"/><path d="M9.5 4l2.5 2.5"/></svg></i><span>Co kreslit</span></h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-src="text" aria-selected="true">Text</button>
+      <button type="button" role="tab" data-src="image" aria-selected="false">Obrázek</button>
+      <button type="button" role="tab" data-src="photo" aria-selected="false">Fotka</button>
+      <button type="button" role="tab" data-src="svg" aria-selected="false">SVG</button>
+      <button type="button" role="tab" data-src="test" aria-selected="false">Test</button>
+    </div>
+    <div class="pane" data-pane="text">
+      <label for="txt">Text</label>
+      <textarea id="txt">Ahoj</textarea>
+      <div class="row">
+        <div><label for="font">Písmo</label>
+          <select id="font"><option>Arial</option><option>Helvetica Neue</option><option>Arial Black</option><option>Georgia</option><option>Courier New</option><option>Futura</option><option>Times New Roman</option><option>Comic Sans MS</option><option>Impact</option><option>Snell Roundhand</option></select></div>
+        <div><label for="weight">Tloušťka písma</label>
+          <select id="weight"><option value="400">Normální</option><option value="700" selected>Tučné</option></select></div>
+      </div>
+    </div>
+    <div class="pane" data-pane="image" hidden>
+      <label for="imgfile">Černobílá kresba nebo logo (PNG, JPG)</label>
+      <input type="file" id="imgfile" accept="image/*">
+      <label for="thr">Co se bere jako tmavé</label>
+      <input type="range" id="thr" min="10" max="245" value="128">
+      <label class="check"><input type="checkbox" id="inv"> <span>Prohodit světlé a tmavé</span></label>
+    </div>
+    <div class="pane" data-pane="photo" hidden>
+      <label for="photofile">Fotka (JPG, PNG)</label>
+      <input type="file" id="photofile" accept="image/*">
+      <div class="row">
+        <div><label for="pstyle">Styl</label>
+          <select id="pstyle"><option value="hatch">Šrafování</option><option value="squiggle">Vlnovky</option></select></div>
+        <div><label for="pspace">Rozestup čar (mm)</label><input type="number" id="pspace" value="1.2" min="0.4" max="5" step="0.1"></div>
+      </div>
+      <label for="ptones">Počet tónů (jen šrafování)</label><input type="number" id="ptones" value="4" min="1" max="5" step="1">
+      <label for="pbright">Jas</label>
+      <input type="range" id="pbright" min="-50" max="50" value="0">
+      <label for="pcontrast">Kontrast</label>
+      <input type="range" id="pcontrast" min="50" max="250" value="130">
+      <div class="row">
+        <div><label for="pct">Oříznout nahoře (%)</label><input type="number" id="pct" value="0" min="0" max="90"></div>
+        <div><label for="pcb">Oříznout dole (%)</label><input type="number" id="pcb" value="0" min="0" max="90"></div>
+        <div><label for="pcl">Oříznout vlevo (%)</label><input type="number" id="pcl" value="0" min="0" max="90"></div>
+        <div><label for="pcr">Oříznout vpravo (%)</label><input type="number" id="pcr" value="0" min="0" max="90"></div>
+      </div>
+    </div>
+    <div class="pane" data-pane="svg" hidden>
+      <label for="svgfile">Soubor SVG</label>
+      <input type="file" id="svgfile" accept=".svg,image/svg+xml">
+    </div>
+    <div class="pane" data-pane="test" hidden>
+      <p class="hint">Čtverec 30 × 30 mm s křížkem. Nakresli ho jako první a zkontroluj přítlak a polohu.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><i class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="5" width="13" height="6" rx="1.2"/><path d="M4.5 5v2.5M7 5v3.5M9.5 5v2.5M12 5v3.5"/></svg></i><span>Velikost a styl</span></h2>
+    <div class="row">
+      <div><label for="w">Šířka kresby (mm)</label><input type="number" id="w" value="120" min="5" max="250"></div>
+      <div><label for="pen">Šířka stopy tužky (mm)</label><input type="number" id="pen" value="0.7" min="0.1" max="3" step="0.05"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="outline" checked> <span>Obrysy</span></label>
+    <label class="check"><input type="checkbox" id="fill"> <span>Vyplnit plochy šrafováním</span></label>
+    <div class="row">
+      <div><label for="hang">Úhel šrafování (°)</label><input type="number" id="hang" value="45" min="0" max="179" step="5"></div>
+      <div><label for="minlen">Vynechat čáry kratší než (mm)</label><input type="number" id="minlen" value="0.4" min="0" max="5" step="0.1"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><i class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="6" r="3.7"/><circle cx="10.5" cy="6" r="3.7"/><circle cx="8" cy="10.3" r="3.7"/></svg></i><span>Barvy</span></h2>
+    <label class="check"><input type="checkbox" id="colors"> <span>Zastavit na výměnu barvy</span></label>
+    <div id="colorbox" hidden>
+      <p class="hint" id="nocolor" hidden>Fotka a test se kreslí jednou barvou.</p>
+      <div id="maxbox"><label for="maxcol">Nejvíc barev</label><input type="number" id="maxcol" value="4" min="2" max="8" step="1"></div>
+      <div id="colorlist"></div>
+      <p class="hint">Kreslí se shora dolů. Mezi barvami hlava odjede doprostřed a počká, až vyměníš náplň. Všechny náplně nastav předem v měrce na stejnou výšku. Text se dělí po řádcích.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><i class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5l3 3v10H4z"/><path d="M9.5 1.5v3h3"/></svg></i><span>Umístění</span></h2>
+    <p class="hint">Kresbu přetáhni myší v náhledu, nebo zadej čísla.</p>
+    <div class="row">
+      <div><label for="px">Kresba zleva (mm)</label><input type="number" id="px" value="50"></div>
+      <div><label for="py">Kresba zepředu (mm)</label><input type="number" id="py" value="60"></div>
+    </div>
+    <label for="paper">Papír</label>
+    <select id="paper"><option value="">Žádný</option><option value="148x210">A5 na výšku</option><option value="210x148" selected>A5 na šířku</option><option value="105x148">A6 na výšku</option><option value="148x105">A6 na šířku</option><option value="max">Co největší</option><option value="own">Vlastní rozměr</option></select>
+    <p class="hint" id="papersize" hidden></p>
+    <div id="ownbox" hidden>
+      <div class="row">
+        <div><label for="paperw">Šířka papíru (mm)</label><input type="number" id="paperw" value="210" min="20" max="256"></div>
+        <div><label for="paperh">Výška papíru (mm)</label><input type="number" id="paperh" value="220" min="20" max="256"></div>
+      </div>
+      <p class="hint" id="paperhint"></p>
+    </div>
+    <div class="row">
+      <div><label for="paperx">Papír zleva (mm)</label><input type="number" id="paperx" value="3"></div>
+      <div><label for="papery">Papír zepředu (mm)</label><input type="number" id="papery" value="20"></div>
+    </div>
+    <div class="btns"><button class="secondary" id="center" type="button">Na střed papíru</button><button class="secondary" id="front" type="button">Papír dopředu</button></div>
+  </section>
+
+  <section class="card">
+    <h2><i class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="1.8" width="10" height="5" rx="1.6"/><path d="M8 6.8v6.2M6.5 13h3"/></svg></i><span>Držák tužky</span></h2>
+    <input type="hidden" id="tool" value="napln">
+    <div class="seg toolsel" id="toolsel" role="group"><button type="button" data-tool="napln" aria-pressed="true">Náplň, tužka</button><button type="button" data-tool="fix" aria-pressed="false">Fix</button></div>
+    <p class="hint fixonly" hidden>Fix do průměru 8,6 mm se upíná rovnou do drážky, bez mezikusu. Silnější se nevejde. Nakresli Test a polohu oprav.</p>
+    <p class="hint">Poloha hrotu, výška trysky a šířka stopy se pamatují pro každou volbu zvlášť.</p>
+    <label for="mode">Jak se tužka zvedá</label>
+    <select id="mode"><option value="servo" selected>Se servem</option><option value="z">Bez serva</option></select>
+    <p class="hint servo">Servo tužku spustí před kreslením a zvedne po něm. Mezi čarami ji zvedá osa Z, jako při tisku.</p>
+    <p class="hint zonly">Bez serva nastav hrot asi 4 mm pod trysku, když je jezdec dole na dorazu.</p>
+    <p class="hint servo">Se servem nastav hrot asi 5 mm nad trysku, když je tužka nahoře.</p>
+    <div class="servo">
+      <div class="row">
+        <div><label for="cup">Povel nahoru</label><input type="text" id="cup" value="TUZKA_NAHORU" spellcheck="false"></div>
+        <div><label for="cdown">Povel dolů</label><input type="text" id="cdown" value="TUZKA_DOLU" spellcheck="false"></div>
+        <div><label for="wup">Čekat po zvednutí (ms)</label><input type="number" id="wup" value="200" min="0" max="5000" step="50"></div>
+        <div><label for="wdown">Čekat po spuštění (ms)</label><input type="number" id="wdown" value="400" min="0" max="5000" step="50"></div>
+      </div>
+      <p class="hint">Oba povely musí být nastavené v tiskárně. Když chybí, soubor se hned na začátku zastaví.</p>
+    </div>
+    <div class="row">
+      <div><label for="zdraw">Výška trysky při kreslení (mm)</label><input type="number" id="zdraw" value="2" min="1" max="30" step="0.05"></div>
+      <div><label for="zhop">Zvednutí mezi čarami (mm)</label><input type="number" id="zhop" value="5" min="0.5" max="20" step="0.1"></div>
+    </div>
+    <p class="hint">Tužka má jedno pevné místo vlevo vpředu v krytu (držák v4). Drží ji destička na dva šrouby.</p>
+    <svg id="head" viewBox="0 0 294 110" role="img" aria-label="Pohled na hlavu shora"></svg>
+    <p class="hint" id="reach"></p>
+    <details>
+      <summary>Upřesnit podle nakresleného testu</summary>
+      <div class="row">
+        <div><label for="corx">Čtverec vyšel víc vpravo o (mm)</label><input type="number" id="corx" value="0" step="0.1"></div>
+        <div><label for="cory">Čtverec vyšel víc vzadu o (mm)</label><input type="number" id="cory" value="0" step="0.1"></div>
+      </div>
+      <p class="hint">Vlevo nebo vpředu zadej číslo s minusem.</p>
+      <button class="secondary" id="corbtn" type="button" style="margin-top:12px">Opravit polohu</button>
+      <div class="row">
+        <div><label for="offx">Hrot od trysky do strany X (mm)</label><input type="number" id="offx" value="-22.4" step="0.1"></div>
+        <div><label for="offy">Hrot od trysky dopředu Y (mm)</label><input type="number" id="offy" value="-32.8" step="0.1"></div>
+      </div>
+      <p class="hint">Tyhle dvě vzdálenosti jsou zatím odhad z modelu. Opraví se samy podle testu.</p>
+    </details>
+    <div class="row">
+      <div><label for="vdraw">Rychlost kreslení (mm/s)</label><input type="number" id="vdraw" value="50" min="5" max="150" step="5"></div>
+      <div><label for="vtravel">Rychlost přejezdu (mm/s)</label><input type="number" id="vtravel" value="150" min="20" max="300" step="10"></div>
+    </div>
+  </section>
+
+</div>
+  <section class="rail save">
+    <button class="primary" id="export" type="button">Uložit soubor pro tiskárnu</button>
+    <button class="secondary" id="send" type="button">Odeslat do tiskárny</button>
+    <p class="hint servo">Po odeslání se tiskárna na displeji zeptá na papír. Kreslit začne, až to potvrdíš.</p>
+    <p class="hint zonly">Po odeslání se tiskárna na displeji ozve. Hlava se nepohne, dokud to nepotvrdíš.</p>
+    <p class="hint" id="where"></p>
+    <details id="addrbox"><summary>Adresa tiskárny</summary>
+      <input type="text" id="addr" aria-label="Adresa tiskárny" placeholder="192.168.1.50" spellcheck="false" autocomplete="off">
+      <p class="hint">Najdeš ji na displeji tiskárny v nastavení sítě.</p>
+    </details>
+  </section>
+</aside>
+
+<div class="stage">
+  <div class="stats rail">
+    <span><b id="sLines">0</b> <span>čar</span></span>
+    <span><b id="sSize">0 × 0</b> mm</span>
+    <span><span>asi</span> <b id="sTime">0</b> min</span>
+    <select id="lang" aria-label="Jazyk / Language"><option value="cs">Čeština</option><option value="en">English</option></select>
+  </div>
+  <div class="scene frame">
+  <div class="canvaswrap"><canvas id="bed" width="800" height="800"></canvas></div>
+  <div class="legend">
+    <span><i></i><span>kreslení</span></span>
+    <span><i class="trv"></i><span>přejezd se zvednutou tužkou</span></span>
+    <span><i class="pap"></i><span>papír</span></span>
+    <span><i class="out"></i><span>sem tužka nedosáhne</span></span>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  </div>
+</div>
+</main>
+<script>
+(() => {

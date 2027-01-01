@@ -1,0 +1,64 @@
+<!-- Cast pro okno_1.html. Kazda cast ma znacky; vlozi je sim_patch.py (viz POSTUP.md). -->
+<!--SIM:CSS-->
+  /* ---- simulace pohybu ---- */
+  .seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--inner)}
+  html .seg button{height:26px;min-width:0;padding:0 12px;margin:0;font:inherit;font-size:12px;font-weight:500;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+  html .seg button:hover{background:var(--line)}
+  html .seg button[aria-pressed=true]{background:var(--pick);color:var(--pick-ink);font-weight:700;box-shadow:0 0 0 1px var(--rim)}
+  .stats #vwSeg{margin-left:auto}.stats #vwSeg+select{margin-left:12px}
+  @media (max-width:1180px){.stats{gap:12px;padding:0 12px}.stats>span:nth-child(3)>span{display:none}html .stats #vwSeg button{padding:0 9px}.stats select{min-width:92px}}
+  canvas#simc{position:absolute;display:block;background:transparent}
+  .simbar{flex:none;padding:0 18px 4px;font-size:12px;color:var(--muted)}
+  .simverd{margin:0 0 8px;padding:7px 12px;border-radius:14px;border:1px solid var(--line);background:var(--inner);color:var(--ink);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .simverd.ok{border-color:var(--teal);color:var(--teal);background:var(--msg-done-bg)}
+  .simverd.tight{border-color:var(--ochre);color:var(--ochre)}
+  .simverd.hit{border-color:var(--coral);color:var(--coral);background:var(--msg-err-bg)}
+  .simverd:before{font-weight:800;margin-right:6px}.simverd.ok:before{content:"✓"}.simverd.tight:before{content:"▲"}.simverd.hit:before{content:"✕"}
+  .simctl{display:flex;align-items:center;gap:10px}
+  .simctl .secondary{height:30px;padding:0 14px}
+  #simPlay{min-width:104px}
+  .simsl{position:relative;flex:1;min-width:80px}
+  .simtk{position:relative;height:8px;margin:-2px 8px 0}
+  .simtk i{position:absolute;left:calc(var(--p)*100%);top:0;width:3px;height:7px;margin-left:-1px;border-radius:1px;background:var(--teal)}
+  .simtk i.tight{background:var(--ochre)}.simtk i.hit{background:var(--coral)}.simtk i.w{height:9px;width:4px}
+  .siminf{display:flex;flex-wrap:wrap;gap:2px 16px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+  .siminf #simPh{font-weight:700;color:var(--ink)}.siminf #simTm{margin-left:auto}
+  details#simDt{margin-top:6px}
+  #simDt .row2{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
+  #simDt .row2 label{margin:0}
+  html #simdoor{width:auto;min-width:140px;height:28px}
+  .simcl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  html .chip{height:26px;padding:0 10px;font-size:11.5px;font-weight:600;border-radius:999px;border:1px solid var(--line);background:var(--raised);color:var(--ink)}
+  html .chip:before{margin-right:5px}
+  html .chip.ok:before{content:"●";color:var(--teal)}html .chip.tight:before{content:"▲";color:var(--ochre)}html .chip.hit{border-color:var(--coral);color:var(--coral)}html .chip.hit:before{content:"✕"}
+  #simTb{width:100%;border-collapse:separate;border-spacing:6px 0;table-layout:fixed;font-size:11.5px}
+  #simTb th{font-weight:700;text-align:left;color:var(--ink);padding:0 0 3px}
+  #simTb td{padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:var(--inner);color:var(--ink);vertical-align:top}
+  #simTb td.on{box-shadow:0 0 0 1.5px var(--teal)}#simTb td.tight{color:var(--ochre)}#simTb td.hit{color:var(--coral);font-weight:700}
+  .simnote{margin:6px 0 0}
+<!--/SIM:CSS-->
+<!--SIM:SWITCH-->
+    <div class="seg" id="vwSeg" role="group"><button type="button" id="vwPrev" aria-pressed="true">Náhled</button><button type="button" id="vwSim" aria-pressed="false">Simulace</button></div>
+<!--/SIM:SWITCH-->
+<!--SIM:CANVAS-->
+<canvas id="simc" hidden></canvas>
+<!--/SIM:CANVAS-->
+<!--SIM:BAR-->
+  <div class="simbar" id="simbar" hidden>
+    <p class="simverd" id="simVerd" role="status"></p>
+    <div class="simctl">
+      <button class="secondary" id="simPlay" type="button"></button>
+      <div class="simsl"><input type="range" id="simT" min="0" max="1000" value="0" step="1"><div class="simtk" id="simTk" aria-hidden="true"></div></div>
+      <div class="seg" id="simSpd" role="group"><button type="button" data-v="1">1×</button><button type="button" data-v="5" aria-pressed="true">5×</button><button type="button" data-v="20">20×</button><button type="button" data-v="60">60×</button></div>
+      <button class="secondary" id="simRst" type="button"></button>
+    </div>
+    <div class="siminf"><span id="simPh"></span><span id="simPos"></span><span id="simTm"></span></div>
+    <details id="simDt"><summary>Odstupy podle modelu</summary>
+      <div class="row2"><label for="simdoor" id="simdoorL">Dvířka</label><select id="simdoor"><option value="0">otevřená</option><option value="1">zavřená</option><option value="2">zavřená s rámem</option></select></div>
+      <table id="simTb"></table>
+      <div class="simcl" id="simCl"></div>
+      <p class="hint" id="simMg"></p>
+    </details>
+    <p class="hint simnote">Rozměry jsou z modelu na internetu. Skutečná tiskárna se může lišit.</p>
+  </div>
+<!--/SIM:BAR-->
