@@ -28,7 +28,7 @@ Kryt hlavy s místem pro pero, servo na jeho zvedání, povely pro tiskárnu a p
 | `Orca plugin` | plugin Plotter a jeho zdrojové soubory |
 | `Kontrola po aktualizaci.command` | kontrola tiskárny po aktualizaci, jen čte |
 
-**Tištěné díly držáku jsou jen na MakerWorldu, pod názvem „Pen Plotter Cover for Elegoo Centauri Carbon 1“.** Model byl odeslán 1. 1. 2027 a čeká na schválení, odkaz sem doplním. Kryt je úprava modelu [Elegoo Centauri Carbon 1 CANVAS Toolhead Cover](https://makerworld.com/en/models/3334469-elegoo-centauri-carbon-1-canvas-toolhead-cover) od autora Timmy a jeho licence nedovoluje dávat soubory jinam.
+**Tištěné díly držáku jsou jen na MakerWorldu: [Pen Plotter Cover for Elegoo Centauri Carbon 1](https://makerworld.com/en/models/3998257-pen-plotter-cover-for-elegoo-centauri-carbon-1).** Kryt je úprava modelu [Elegoo Centauri Carbon 1 CANVAS Toolhead Cover](https://makerworld.com/en/models/3334469-elegoo-centauri-carbon-1-canvas-toolhead-cover) od autora Timmy a jeho licence nedovoluje dávat soubory jinam.
 
 ## Co koupit
 

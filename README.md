@@ -30,7 +30,7 @@ The plugin is in Czech and English. File names, printer messages and the macro f
 | `Orca plugin` | the Plotter plugin and its source files |
 | `Kontrola po aktualizaci.command` | read-only printer check after an update |
 
-**The printed holder parts are on MakerWorld only, as "Pen Plotter Cover for Elegoo Centauri Carbon 1".** It was submitted on 1 January 2027 and is waiting for MakerWorld's review; the link will be added here. The cover is a remix of [Elegoo Centauri Carbon 1 CANVAS Toolhead Cover](https://makerworld.com/en/models/3334469-elegoo-centauri-carbon-1-canvas-toolhead-cover) by Timmy, and its license does not allow the files anywhere else.
+**The printed holder parts are on MakerWorld only: [Pen Plotter Cover for Elegoo Centauri Carbon 1](https://makerworld.com/en/models/3998257-pen-plotter-cover-for-elegoo-centauri-carbon-1).** The cover is a remix of [Elegoo Centauri Carbon 1 CANVAS Toolhead Cover](https://makerworld.com/en/models/3334469-elegoo-centauri-carbon-1-canvas-toolhead-cover) by Timmy, and its license does not allow the files anywhere else.
 
 ## Shopping list
 
